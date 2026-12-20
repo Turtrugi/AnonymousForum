@@ -32,7 +32,9 @@ export default function ForumPage() {
   }, [id]);
 
   useSocket(id, {
-    onNewMessage: (msg) => setMessages((prev) => [...prev, msg]),
+    onNewMessage: (msg) => setMessages((prev) =>
+      prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
+    ),
     onEditMessage: ({ id: msgId, content, editedAt }) =>
       setMessages((prev) =>
         prev.map((m) => (m.id === msgId ? { ...m, content, editedAt } : m))
@@ -60,9 +62,19 @@ export default function ForumPage() {
     if (replyToId) formData.append('replyToId', replyToId);
     if (file) formData.append('file', file);
 
-    await fetch(`${API_URL}/api/forums/${id}/messages`, {
+    const res = await fetch(`${API_URL}/api/forums/${id}/messages`, {
       method: 'POST',
       body: formData,
+    });
+    const newMsg = await res.json();
+    // Upsert the message from the POST response (_isOwn: true). The socket
+    // broadcast may have already added a copy with _isOwn: false — replace it.
+    setMessages((prev) => {
+      const idx = prev.findIndex((m) => m.id === newMsg.id);
+      if (idx === -1) return [...prev, newMsg];
+      const next = [...prev];
+      next[idx] = newMsg;
+      return next;
     });
   }
 
