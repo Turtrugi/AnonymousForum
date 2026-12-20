@@ -66,17 +66,36 @@ export default function MessageItem({ message, isOwn, onEdit, onDelete, allMessa
             )}
             {message.attachment && (
               <div className="mt-1">
-                <button
-                  onClick={() => setShowFile((v) => !v)}
-                  className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline"
-                >
-                  📎 {message.attachment.filename}{' '}
-                  <span className="text-xs text-gray-400 dark:text-gray-500">
-                    ({Math.round(message.attachment.size / 1024)} KB)
-                  </span>{' '}
-                  — {showFile ? 'hide' : 'view'}
-                </button>
-                {showFile && (
+                <div className="flex items-center justify-between gap-2">
+                  {message.attachment.mimeType.startsWith('image/') ? (
+                    <span className="text-sm text-gray-700 dark:text-gray-300">
+                      📎 {message.attachment.filename}{' '}
+                      <span className="text-xs text-gray-400 dark:text-gray-500">
+                        ({Math.round(message.attachment.size / 1024)} KB)
+                      </span>
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => setShowFile((v) => !v)}
+                      className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline"
+                    >
+                      📎 {message.attachment.filename}{' '}
+                      <span className="text-xs text-gray-400 dark:text-gray-500">
+                        ({Math.round(message.attachment.size / 1024)} KB)
+                      </span>{' '}
+                      — {showFile ? 'hide' : 'view'}
+                    </button>
+                  )}
+                  <a
+                    href={`/api/files/${message.attachment.id}`}
+                    download={message.attachment.filename}
+                    className="ml-2 text-xs text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 border border-gray-300 dark:border-gray-600 rounded px-1.5 py-0.5 leading-tight"
+                    title="Download file"
+                  >
+                    ⬇ Download
+                  </a>
+                </div>
+                {showFile && !message.attachment.mimeType.startsWith('image/') && (
                   <FileViewer attachment={message.attachment} />
                 )}
               </div>
