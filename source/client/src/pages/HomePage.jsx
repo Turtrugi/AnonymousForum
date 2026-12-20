@@ -100,7 +100,7 @@ export default function HomePage() {
   if (!displayName) return <NamePrompt onSave={saveName} />;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+    <div className="min-h-screen bg-gray-50 dark:bg-black">
       <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-6 py-4 flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">AnonymousForum</h1>
         <form onSubmit={handleRename} className="flex items-center gap-2">
@@ -112,11 +112,11 @@ export default function HomePage() {
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
             placeholder="Your display name"
-            className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 w-36"
+            className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-none px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 w-36"
           />
           <button
             type="submit"
-            className="text-sm bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-3 py-1.5 rounded-lg transition"
+            className="text-sm bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-3 py-1.5 rounded-none transition"
           >
             {nameSaved ? '✓ Saved' : 'Rename'}
           </button>
@@ -158,7 +158,7 @@ export default function HomePage() {
       {/* Floating create button — bottom right */}
       <button
         onClick={() => setShowCreate(true)}
-        className="fixed bottom-6 right-6 z-40 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-3 rounded-full shadow-lg transition flex items-center gap-2"
+        className="fixed bottom-6 right-6 z-40 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-3 rounded-none shadow-lg transition flex items-center gap-2"
       >
         <span className="text-lg leading-none">+</span> Create Forum
       </button>
@@ -194,13 +194,13 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
+                className="px-4 py-2 rounded-none border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
+                className="bg-indigo-600 text-white px-4 py-2 rounded-none hover:bg-indigo-700 transition"
               >
                 Create
               </button>

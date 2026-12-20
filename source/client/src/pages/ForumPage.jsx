@@ -82,18 +82,18 @@ export default function ForumPage() {
 
   if (!displayName) return <NamePrompt onSave={saveName} />;
   if (loading) return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-700 dark:text-gray-300">
+    <div className="flex items-center justify-center min-h-screen bg-gray-50 dark:bg-black text-gray-700 dark:text-gray-300">
       Loading…
     </div>
   );
   if (!forum) return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-50 dark:bg-gray-950 text-red-500">
+    <div className="flex items-center justify-center min-h-screen bg-gray-50 dark:bg-black text-red-500">
       Forum not found.
     </div>
   );
 
   return (
-    <div className="flex flex-col h-screen bg-gray-50 dark:bg-gray-950">
+    <div className="flex flex-col h-screen bg-gray-50 dark:bg-black">
       {deletedNotice && (
         <div className="bg-red-500 text-white text-center py-2 px-4 text-sm">
           This forum has been deleted due to inactivity. Redirecting…
@@ -104,7 +104,7 @@ export default function ForumPage() {
         <div className="flex items-center gap-4">
           <button
             onClick={() => navigate('/')}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-full transition"
+            className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-none transition"
           >
             ← Back
           </button>

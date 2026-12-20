@@ -12,7 +12,7 @@ export default function ForumCard({ forum }) {
   return (
     <button
       onClick={() => navigate(`/forum/${forum.id}`)}
-      className="w-full text-left bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 hover:border-indigo-400 dark:hover:border-indigo-500 hover:shadow-sm transition flex flex-col gap-2"
+      className="w-full text-left bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-none p-4 hover:border-black dark:hover:border-white hover:shadow-sm transition flex flex-col gap-2"
     >
       <div className="flex items-center justify-between gap-4">
         <h2 className="font-semibold text-gray-900 dark:text-gray-100">{forum.name}</h2>

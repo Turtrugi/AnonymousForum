@@ -64,12 +64,12 @@ export default function MessageInput({ onSend, replyTo, onCancelReply }) {
               submit();
             }
           }}
-          className="flex-1 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+          className="flex-1 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-none px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
         />
 
         <button
           onClick={submit}
-          className="bg-indigo-600 text-white px-4 py-2 rounded-full text-sm hover:bg-indigo-700 transition"
+          className="bg-indigo-600 text-white px-4 py-2 rounded-none text-sm hover:bg-indigo-700 transition"
         >
           Send
         </button>
