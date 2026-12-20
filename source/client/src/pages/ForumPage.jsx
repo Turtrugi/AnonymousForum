@@ -19,7 +19,9 @@ export default function ForumPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`${API_URL}/api/forums/${id}`)
+    fetch(`${API_URL}/api/forums/${id}`, {
+        headers: { 'x-viewer-token': userId },
+      })
       .then((r) => r.json())
       .then((data) => {
         setForum(data);

@@ -14,7 +14,7 @@ export default function MessageList({ messages, currentUserId, aiThinking, onEdi
         <MessageItem
           key={msg.id}
           message={msg}
-          isOwn={msg.authorToken === undefined && false}
+          isOwn={msg._isOwn === true}
           currentUserId={currentUserId}
           onEdit={onEdit}
           onDelete={onDelete}

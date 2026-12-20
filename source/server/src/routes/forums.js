@@ -116,8 +116,12 @@ router.get('/:id', async (req, res) => {
     });
     if (!forum) return res.status(404).json({ error: 'Forum not found' });
 
-    // Strip authorToken from messages before sending
-    forum.messages = forum.messages.map(({ authorToken: _t, ...m }) => m);
+    // Strip authorToken from messages before sending; annotate ownership if viewer provided token
+    const viewerToken = req.headers['x-viewer-token'];
+    forum.messages = forum.messages.map(({ authorToken, ...m }) => ({
+      ...m,
+      _isOwn: viewerToken ? authorToken === viewerToken : false,
+    }));
     res.json(forum);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -163,17 +167,18 @@ router.post('/:id/messages', upload.single('file'), async (req, res) => {
       data: { lastActivityAt: new Date() },
     });
 
-    // Emit to room (strip token)
+    // Emit to room (strip token; _isOwn is false for all other clients)
     const { authorToken: _t, ...safeMessage } = message;
     const io = req.app.get('io');
-    io?.to(req.params.id).emit('message:new', safeMessage);
+    io?.to(req.params.id).emit('message:new', { ...safeMessage, _isOwn: false });
 
     // Trigger AI if /ai command
     if (isAiCommand && !req.file) {
       triggerAiResponse(req.params.id, content.trim(), io, prisma);
     }
 
-    res.status(201).json(safeMessage);
+    // Return _isOwn: true to the posting client
+    res.status(201).json({ ...safeMessage, _isOwn: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

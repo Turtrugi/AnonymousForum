@@ -5,12 +5,10 @@ function formatTime(iso) {
   return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-export default function MessageItem({ message, currentUserId, onEdit, onDelete, allMessages }) {
+export default function MessageItem({ message, isOwn, onEdit, onDelete, allMessages }) {
   const [editing, setEditing] = useState(false);
   const [editContent, setEditContent] = useState(message.content || '');
   const [showFile, setShowFile] = useState(false);
-
-  const isOwn = message._ownToken === currentUserId;
   const parent = message.replyToId
     ? allMessages.find((m) => m.id === message.replyToId)
     : null;
@@ -87,25 +85,27 @@ export default function MessageItem({ message, currentUserId, onEdit, onDelete, 
         )}
       </div>
 
-      {/* Action row — hidden until hover */}
-      <div className="opacity-0 group-hover:opacity-100 transition flex gap-3 pl-1">
-        <button
-          onClick={() => onEdit && !message.attachment && setEditing(true)}
-          className={`text-xs text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 ${
-            message.isAI || message.attachment ? 'invisible' : ''
-          }`}
-          title="Edit"
-        >
-          Edit
-        </button>
-        <button
-          onClick={() => onDelete(message.id)}
-          className={`text-xs text-gray-400 hover:text-red-500 dark:hover:text-red-400 ${message.isAI ? 'invisible' : ''}`}
-          title="Delete"
-        >
-          Delete
-        </button>
-      </div>
+      {/* Action row — only for own messages, hidden until hover */}
+      {isOwn && !message.isAI && (
+        <div className="opacity-0 group-hover:opacity-100 transition flex gap-3 pl-1">
+          {!message.attachment && (
+            <button
+              onClick={() => onEdit && setEditing(true)}
+              className="text-xs text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400"
+              title="Edit"
+            >
+              Edit
+            </button>
+          )}
+          <button
+            onClick={() => onDelete(message.id)}
+            className="text-xs text-gray-400 hover:text-red-500 dark:hover:text-red-400"
+            title="Delete"
+          >
+            Delete
+          </button>
+        </div>
+      )}
     </div>
   );
 }
