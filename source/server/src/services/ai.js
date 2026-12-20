@@ -57,7 +57,7 @@ export async function triggerAiResponse(forumId, userPrompt, io, prisma) {
     });
 
     const { authorToken: _t, ...safeMessage } = aiMessage;
-    io?.to(forumId).emit('ai:done', safeMessage);
+    io?.to(forumId).emit('ai:done', { ...safeMessage, reactions: [] });
   } catch (err) {
     console.error('AI error:', err.message);
     io?.to(forumId).emit('ai:done', null);

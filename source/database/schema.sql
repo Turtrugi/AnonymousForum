@@ -64,3 +64,17 @@ ALTER TABLE "Message"
 
 ALTER TABLE "Attachment"
     ADD CONSTRAINT "Attachment_messageId_fkey" FOREIGN KEY ("messageId") REFERENCES "Message"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+CREATE TABLE "Reaction" (
+    "id"          TEXT         NOT NULL DEFAULT gen_random_uuid()::text,
+    "messageId"   TEXT         NOT NULL,
+    "emoji"       TEXT         NOT NULL,
+    "authorToken" TEXT         NOT NULL,
+    "createdAt"   TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "Reaction_pkey" PRIMARY KEY ("id")
+);
+
+CREATE UNIQUE INDEX "Reaction_messageId_emoji_authorToken_key" ON "Reaction"("messageId", "emoji", "authorToken");
+
+ALTER TABLE "Reaction"
+    ADD CONSTRAINT "Reaction_messageId_fkey" FOREIGN KEY ("messageId") REFERENCES "Message"("id") ON DELETE CASCADE ON UPDATE CASCADE;

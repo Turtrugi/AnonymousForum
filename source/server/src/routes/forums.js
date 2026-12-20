@@ -4,6 +4,7 @@ import multer from 'multer';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { triggerAiResponse } from '../services/ai.js';
+import { summarizeReactions } from './messages.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -110,17 +111,21 @@ router.get('/:id', async (req, res) => {
         tags: true,
         messages: {
           orderBy: { createdAt: 'asc' },
-          include: { attachment: true },
+          include: {
+            attachment: true,
+            reactions: { select: { emoji: true, authorToken: true } },
+          },
         },
       },
     });
     if (!forum) return res.status(404).json({ error: 'Forum not found' });
 
-    // Strip authorToken from messages before sending; annotate ownership if viewer provided token
+    // Strip authorToken from messages before sending; annotate ownership and reactions for the viewer
     const viewerToken = req.headers['x-viewer-token'];
-    forum.messages = forum.messages.map(({ authorToken, ...m }) => ({
+    forum.messages = forum.messages.map(({ authorToken, reactions: reactionRows, ...m }) => ({
       ...m,
       _isOwn: viewerToken ? authorToken === viewerToken : false,
+      reactions: summarizeReactions(reactionRows || [], viewerToken),
     }));
     res.json(forum);
   } catch (err) {
@@ -170,7 +175,7 @@ router.post('/:id/messages', upload.single('file'), async (req, res) => {
     // Emit to room (strip token; _isOwn is false for all other clients)
     const { authorToken: _t, ...safeMessage } = message;
     const io = req.app.get('io');
-    io?.to(req.params.id).emit('message:new', { ...safeMessage, _isOwn: false });
+    io?.to(req.params.id).emit('message:new', { ...safeMessage, reactions: [], _isOwn: false });
 
     // Trigger AI if /ai command
     if (isAiCommand && !req.file) {
@@ -178,7 +183,7 @@ router.post('/:id/messages', upload.single('file'), async (req, res) => {
     }
 
     // Return _isOwn: true to the posting client
-    res.status(201).json({ ...safeMessage, _isOwn: true });
+    res.status(201).json({ ...safeMessage, reactions: [], _isOwn: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

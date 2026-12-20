@@ -42,6 +42,19 @@ export default function ForumPage() {
       ),
     onDeleteMessage: ({ id: msgId }) =>
       setMessages((prev) => prev.filter((m) => m.id !== msgId)),
+    onReaction: ({ messageId, reactions: newCounts }) =>
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.id !== messageId) return m;
+          // Merge incoming counts with existing selfReacted flags (preserve my own reactions)
+          const existing = m.reactions || [];
+          const merged = newCounts.map(({ emoji, count }) => {
+            const prior = existing.find((r) => r.emoji === emoji);
+            return { emoji, count, selfReacted: prior?.selfReacted ?? false };
+          });
+          return { ...m, reactions: merged };
+        })
+      ),
     onAiThinking: () => setAiThinking(true),
     onAiDone: (msg) => {
       setAiThinking(false);
@@ -93,6 +106,19 @@ export default function ForumPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ authorToken: userId }),
     });
+  }
+
+  async function reactToMessage(msgId, emoji) {
+    const res = await fetch(`${API_URL}/api/messages/${msgId}/reactions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ authorToken: userId, emoji }),
+    });
+    const { reactions } = await res.json();
+    // Apply the server-computed reaction summary (selfReacted included) directly.
+    setMessages((prev) =>
+      prev.map((m) => (m.id === msgId ? { ...m, reactions } : m))
+    );
   }
 
   if (!displayName) return <NamePrompt onSave={saveName} />;
@@ -151,6 +177,7 @@ export default function ForumPage() {
         onEdit={editMessage}
         onDelete={deleteMessage}
         onReply={setReplyTo}
+        onReact={reactToMessage}
       />
 
       <MessageInput

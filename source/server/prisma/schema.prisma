@@ -37,6 +37,18 @@ model Message {
   replyToId   String?
   replies     Message[]   @relation("Replies")
   attachment  Attachment?
+  reactions   Reaction[]
+}
+
+model Reaction {
+  id          String   @id @default(uuid())
+  message     Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  messageId   String
+  emoji       String
+  authorToken String // anon UUID of the reacting user — never exposed to other clients
+  createdAt   DateTime @default(now())
+
+  @@unique([messageId, emoji, authorToken]) // one reaction per user per emoji per message
 }
 
 model Attachment {

@@ -1,6 +1,6 @@
 # AnonymousForum
 
-An anonymous real-time forum web application built for COMP3421.
+An anonymous real-time forum web application with AI integration.
 
 ## Prerequisites
 

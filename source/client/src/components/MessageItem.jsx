@@ -1,17 +1,23 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import FileViewer from './FileViewer.jsx';
+import EmojiPicker from './EmojiPicker.jsx';
 
 function formatTime(iso) {
   return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-export default function MessageItem({ message, isOwn, onEdit, onDelete, onReply, allMessages }) {
+export default function MessageItem({ message, isOwn, onEdit, onDelete, onReply, onReact, allMessages }) {
   const [editing, setEditing] = useState(false);
   const [editContent, setEditContent] = useState(message.content || '');
   const [showFile, setShowFile] = useState(false);
+  const [showPicker, setShowPicker] = useState(false);
+  const pickerAnchorRef = useRef(null);
+
   const parent = message.replyToId
     ? allMessages.find((m) => m.id === message.replyToId)
     : null;
+
+  const reactions = message.reactions || [];
 
   function saveEdit() {
     if (editContent.trim()) {
@@ -99,12 +105,52 @@ export default function MessageItem({ message, isOwn, onEdit, onDelete, onReply,
                   )}
                 </div>
               )}
+
+              {/* Reaction pills */}
+              {reactions.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-1.5">
+                  {reactions.map(({ emoji, count, selfReacted }) => (
+                    <button
+                      key={emoji}
+                      onClick={() => onReact?.(message.id, emoji)}
+                      title={selfReacted ? 'Remove reaction' : 'Add reaction'}
+                      className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-xs border transition
+                        ${selfReacted
+                          ? 'bg-indigo-100 dark:bg-indigo-900/50 border-indigo-300 dark:border-indigo-600 text-indigo-700 dark:text-indigo-300'
+                          : 'bg-gray-100 dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-indigo-400 dark:hover:border-indigo-500'
+                        }`}
+                    >
+                      <span>{emoji}</span>
+                      <span className="font-medium">{count}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </>
           )}
         </div>
 
         {/* Actions — appear to the right of the card on hover */}
         <div className="opacity-0 group-hover:opacity-100 transition flex items-center gap-2 self-center">
+          {/* Emoji reaction picker trigger */}
+          <div className="relative">
+            <button
+              ref={pickerAnchorRef}
+              onClick={() => setShowPicker((v) => !v)}
+              className="text-xs text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400"
+              title="Add reaction"
+            >
+              <span className="text-sm leading-none">＋</span>
+            </button>
+            {showPicker && (
+              <EmojiPicker
+                anchorRef={pickerAnchorRef}
+                onSelect={(emoji) => onReact?.(message.id, emoji)}
+                onClose={() => setShowPicker(false)}
+              />
+            )}
+          </div>
+
           <button
             onClick={() => onReply?.(message)}
             className="text-xs text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400"

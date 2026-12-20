@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import MessageItem from './MessageItem.jsx';
 
-export default function MessageList({ messages, currentUserId, aiThinking, onEdit, onDelete, onReply }) {
+export default function MessageList({ messages, currentUserId, aiThinking, onEdit, onDelete, onReply, onReact }) {
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -19,6 +19,7 @@ export default function MessageList({ messages, currentUserId, aiThinking, onEdi
           onEdit={onEdit}
           onDelete={onDelete}
           onReply={onReply}
+          onReact={onReact}
           allMessages={messages}
         />
       ))}
