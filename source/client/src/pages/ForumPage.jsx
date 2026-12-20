@@ -17,6 +17,7 @@ export default function ForumPage() {
   const [aiThinking, setAiThinking] = useState(false);
   const [deletedNotice, setDeletedNotice] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [replyTo, setReplyTo] = useState(null);
 
   useEffect(() => {
     fetch(`${API_URL}/api/forums/${id}`, {
@@ -149,9 +150,14 @@ export default function ForumPage() {
         aiThinking={aiThinking}
         onEdit={editMessage}
         onDelete={deleteMessage}
+        onReply={setReplyTo}
       />
 
-      <MessageInput onSend={sendMessage} />
+      <MessageInput
+        onSend={sendMessage}
+        replyTo={replyTo}
+        onCancelReply={() => setReplyTo(null)}
+      />
     </div>
   );
 }
