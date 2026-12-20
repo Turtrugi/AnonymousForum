@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import FileViewer from './FileViewer.jsx';
 import EmojiPicker from './EmojiPicker.jsx';
+import GifEmbed from './GifEmbed.jsx';
 
 function formatTime(iso) {
   return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -129,6 +130,9 @@ export default function MessageItem({ message, isOwn, onEdit, onDelete, onReply,
             </>
           )}
         </div>
+
+        {/* Tenor GIF preview — shown below the card when the message contains a Tenor link */}
+        {message.content && <GifEmbed content={message.content} />}
 
         {/* Actions — appear to the right of the card on hover */}
         <div className="opacity-0 group-hover:opacity-100 transition flex items-center gap-2 self-center">
