@@ -104,7 +104,7 @@ export default function ForumPage() {
         <div className="flex items-center gap-4">
           <button
             onClick={() => navigate('/')}
-            className="text-indigo-600 dark:text-indigo-400 hover:underline text-sm"
+            className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-full transition"
           >
             ← Back
           </button>
