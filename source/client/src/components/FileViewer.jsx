@@ -16,7 +16,7 @@ export default function FileViewer({ attachment }) {
       <iframe
         src={fileUrl}
         title={attachment.filename}
-        className="mt-2 w-full h-96 border rounded bg-white"
+        className="mt-2 w-full h-96 border border-gray-200 dark:border-gray-700 rounded bg-white dark:bg-gray-900"
       />
     );
   }
@@ -25,7 +25,7 @@ export default function FileViewer({ attachment }) {
     <a
       href={fileUrl}
       download={attachment.filename}
-      className="mt-1 inline-block text-sm text-indigo-600 hover:underline"
+      className="mt-1 inline-block text-sm text-indigo-600 dark:text-indigo-400 hover:underline"
     >
       Download file
     </a>

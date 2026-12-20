@@ -28,13 +28,13 @@ export default function MessageInput({ onSend, replyTo, onCancelReply }) {
   }
 
   return (
-    <div className="border-t bg-white px-4 py-3">
+    <div className="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3">
       {replyTo && (
-        <div className="flex items-center justify-between text-xs text-gray-500 bg-gray-50 border rounded px-2 py-1 mb-2">
+        <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded px-2 py-1 mb-2">
           <span className="truncate">
             Replying to <b>{replyTo.authorName}</b>: {replyTo.content?.slice(0, 50) || replyTo.attachment?.filename}
           </span>
-          <button onClick={onCancelReply} className="text-gray-400 hover:text-gray-600 ml-2">✕</button>
+          <button onClick={onCancelReply} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 ml-2">✕</button>
         </div>
       )}
 
@@ -42,7 +42,7 @@ export default function MessageInput({ onSend, replyTo, onCancelReply }) {
         <button
           onClick={() => fileRef.current?.click()}
           title="Attach a file"
-          className="text-gray-400 hover:text-indigo-600 text-lg px-1"
+          className="text-gray-400 hover:text-indigo-500 text-lg px-1"
         >
           📎
         </button>
@@ -64,7 +64,7 @@ export default function MessageInput({ onSend, replyTo, onCancelReply }) {
               submit();
             }
           }}
-          className="flex-1 border rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+          className="flex-1 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
         />
 
         <button

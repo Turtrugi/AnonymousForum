@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import FileViewer from './FileViewer.jsx';
 
-const API_URL = import.meta.env.VITE_API_URL || '';
-
 function formatTime(iso) {
   return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
@@ -26,10 +24,10 @@ export default function MessageItem({ message, currentUserId, onEdit, onDelete, 
 
   return (
     <div
-      className={`group flex flex-col gap-0.5 ${message.replyToId ? 'pl-6 border-l-2 border-indigo-200' : ''}`}
+      className={`group flex flex-col gap-0.5 ${message.replyToId ? 'pl-6 border-l-2 border-indigo-200 dark:border-indigo-700' : ''}`}
     >
       {parent && (
-        <p className="text-xs text-gray-400 italic truncate">
+        <p className="text-xs text-gray-400 dark:text-gray-500 italic truncate">
           ↩ {parent.authorName}: {parent.content?.slice(0, 60)}
           {(parent.content?.length ?? 0) > 60 ? '…' : ''}
         </p>
@@ -38,16 +36,16 @@ export default function MessageItem({ message, currentUserId, onEdit, onDelete, 
       <div
         className={`rounded-lg px-3 py-2 w-fit max-w-prose ${
           message.isAI
-            ? 'bg-indigo-50 border border-indigo-200'
-            : 'bg-white border border-gray-200'
+            ? 'bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-700'
+            : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700'
         }`}
       >
         <div className="flex items-baseline gap-2 mb-0.5">
           {message.isAI && <span className="text-indigo-500 text-xs">🤖</span>}
-          <span className="text-sm font-medium text-gray-900">{message.authorName}</span>
-          <span className="text-xs text-gray-400">{formatTime(message.createdAt)}</span>
+          <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{message.authorName}</span>
+          <span className="text-xs text-gray-400 dark:text-gray-500">{formatTime(message.createdAt)}</span>
           {message.editedAt && (
-            <span className="text-xs text-gray-400 italic">(edited)</span>
+            <span className="text-xs text-gray-400 dark:text-gray-500 italic">(edited)</span>
           )}
         </div>
 
@@ -58,24 +56,24 @@ export default function MessageItem({ message, currentUserId, onEdit, onDelete, 
               value={editContent}
               onChange={(e) => setEditContent(e.target.value)}
               rows={2}
-              className="border rounded px-2 py-1 text-sm w-64 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+              className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded px-2 py-1 text-sm w-64 focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
-            <button onClick={saveEdit} className="text-sm text-indigo-600 hover:underline">Save</button>
+            <button onClick={saveEdit} className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">Save</button>
             <button onClick={() => setEditing(false)} className="text-sm text-gray-400 hover:underline">Cancel</button>
           </div>
         ) : (
           <>
             {message.content && (
-              <p className="text-sm text-gray-800 whitespace-pre-wrap">{message.content}</p>
+              <p className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">{message.content}</p>
             )}
             {message.attachment && (
               <div className="mt-1">
                 <button
                   onClick={() => setShowFile((v) => !v)}
-                  className="text-sm text-indigo-600 hover:underline"
+                  className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline"
                 >
                   📎 {message.attachment.filename}{' '}
-                  <span className="text-xs text-gray-400">
+                  <span className="text-xs text-gray-400 dark:text-gray-500">
                     ({Math.round(message.attachment.size / 1024)} KB)
                   </span>{' '}
                   — {showFile ? 'hide' : 'view'}
@@ -93,7 +91,7 @@ export default function MessageItem({ message, currentUserId, onEdit, onDelete, 
       <div className="opacity-0 group-hover:opacity-100 transition flex gap-3 pl-1">
         <button
           onClick={() => onEdit && !message.attachment && setEditing(true)}
-          className={`text-xs text-gray-400 hover:text-indigo-600 ${
+          className={`text-xs text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 ${
             message.isAI || message.attachment ? 'invisible' : ''
           }`}
           title="Edit"
@@ -102,7 +100,7 @@ export default function MessageItem({ message, currentUserId, onEdit, onDelete, 
         </button>
         <button
           onClick={() => onDelete(message.id)}
-          className={`text-xs text-gray-400 hover:text-red-500 ${message.isAI ? 'invisible' : ''}`}
+          className={`text-xs text-gray-400 hover:text-red-500 dark:hover:text-red-400 ${message.isAI ? 'invisible' : ''}`}
           title="Delete"
         >
           Delete

@@ -22,9 +22,9 @@ export default function MessageList({ messages, currentUserId, aiThinking, onEdi
         />
       ))}
       {aiThinking && (
-        <div className="flex items-center gap-2 px-3 py-2 bg-indigo-50 border border-indigo-200 rounded-lg w-fit">
-          <span className="text-sm text-indigo-600 italic">AI is thinking…</span>
-          <span className="animate-bounce text-indigo-500">●</span>
+        <div className="flex items-center gap-2 px-3 py-2 bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-700 rounded-lg w-fit">
+          <span className="text-sm text-indigo-600 dark:text-indigo-400 italic">AI is thinking…</span>
+          <span className="animate-bounce text-indigo-500 dark:text-indigo-400">●</span>
         </div>
       )}
       <div ref={bottomRef} />

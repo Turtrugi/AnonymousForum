@@ -81,36 +81,44 @@ export default function ForumPage() {
   }
 
   if (!displayName) return <NamePrompt onSave={saveName} />;
-  if (loading) return <div className="flex items-center justify-center min-h-screen">Loading…</div>;
-  if (!forum) return <div className="flex items-center justify-center min-h-screen text-red-500">Forum not found.</div>;
+  if (loading) return (
+    <div className="flex items-center justify-center min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-700 dark:text-gray-300">
+      Loading…
+    </div>
+  );
+  if (!forum) return (
+    <div className="flex items-center justify-center min-h-screen bg-gray-50 dark:bg-gray-950 text-red-500">
+      Forum not found.
+    </div>
+  );
 
   return (
-    <div className="flex flex-col h-screen bg-gray-50">
+    <div className="flex flex-col h-screen bg-gray-50 dark:bg-gray-950">
       {deletedNotice && (
         <div className="bg-red-500 text-white text-center py-2 px-4 text-sm">
           This forum has been deleted due to inactivity. Redirecting…
         </div>
       )}
 
-      <header className="bg-white border-b px-6 py-4">
+      <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-6 py-4">
         <div className="flex items-center gap-4">
           <button
             onClick={() => navigate('/')}
-            className="text-indigo-600 hover:underline text-sm"
+            className="text-indigo-600 dark:text-indigo-400 hover:underline text-sm"
           >
             ← Back
           </button>
           <div>
-            <h1 className="text-xl font-bold text-gray-900">{forum.name}</h1>
+            <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">{forum.name}</h1>
             {forum.description && (
-              <p className="text-sm text-gray-500">{forum.description}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">{forum.description}</p>
             )}
             {forum.tags?.length > 0 && (
               <div className="flex gap-1 mt-1">
                 {forum.tags.map((tag) => (
                   <span
                     key={tag.id}
-                    className="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full"
+                    className="text-xs bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-full"
                   >
                     {tag.name}
                   </span>

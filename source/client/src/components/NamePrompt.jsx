@@ -15,10 +15,10 @@ export default function NamePrompt({ onSave }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <form onSubmit={submit} className="bg-white border rounded-xl shadow-sm p-8 w-full max-w-sm space-y-4">
-        <h1 className="text-xl font-bold text-gray-900">Welcome to AnonymousForum</h1>
-        <p className="text-sm text-gray-500">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex items-center justify-center px-4">
+      <form onSubmit={submit} className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-8 w-full max-w-sm space-y-4">
+        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Welcome to AnonymousForum</h1>
+        <p className="text-sm text-gray-500 dark:text-gray-400">
           Pick a display name to join the conversation. No account needed — the name is not unique.
         </p>
         <input
@@ -26,7 +26,7 @@ export default function NamePrompt({ onSave }) {
           placeholder="Your display name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+          className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400"
         />
         {error && <p className="text-red-500 text-sm">{error}</p>}
         <button

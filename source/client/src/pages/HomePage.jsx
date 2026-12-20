@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useIdentity } from '../hooks/useIdentity.js';
+import { useTheme } from '../hooks/useTheme.js';
 import ForumCard from '../components/ForumCard.jsx';
 import NamePrompt from '../components/NamePrompt.jsx';
 
@@ -8,6 +9,7 @@ const API_URL = import.meta.env.VITE_API_URL || '';
 
 export default function HomePage() {
   const { displayName, saveName } = useIdentity();
+  const { isDark, toggleTheme } = useTheme();
   const [forums, setForums] = useState([]);
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
@@ -61,23 +63,23 @@ export default function HomePage() {
   if (!displayName) return <NamePrompt onSave={saveName} />;
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b px-6 py-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">AnonymousForum</h1>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+      <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 px-6 py-4 flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">AnonymousForum</h1>
         <form onSubmit={handleRename} className="flex items-center gap-2">
-          <span className="text-sm text-gray-500 hidden sm:block">
-            Chatting as <span className="font-medium text-gray-700">{displayName}</span>
+          <span className="text-sm text-gray-500 dark:text-gray-400 hidden sm:block">
+            Chatting as <span className="font-medium text-gray-700 dark:text-gray-300">{displayName}</span>
           </span>
           <input
             type="text"
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
             placeholder="Your display name"
-            className="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 w-36"
+            className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 w-36"
           />
           <button
             type="submit"
-            className="text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg transition"
+            className="text-sm bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-3 py-1.5 rounded-lg transition"
           >
             {nameSaved ? '✓ Saved' : 'Rename'}
           </button>
@@ -90,13 +92,13 @@ export default function HomePage() {
           placeholder="Search forums by name or tag…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full border rounded-lg px-4 py-2 mb-6 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+          className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-lg px-4 py-2 mb-6 focus:outline-none focus:ring-2 focus:ring-indigo-400"
         />
 
         {loading ? (
-          <p className="text-gray-500 text-center">Loading…</p>
+          <p className="text-gray-500 dark:text-gray-400 text-center">Loading…</p>
         ) : forums.length === 0 ? (
-          <p className="text-gray-500 text-center">No forums found. Create one!</p>
+          <p className="text-gray-500 dark:text-gray-400 text-center">No forums found. Create one!</p>
         ) : (
           <div className="space-y-4">
             {forums.map((forum) => (
@@ -105,6 +107,16 @@ export default function HomePage() {
           </div>
         )}
       </main>
+
+      {/* Dark mode toggle — bottom left */}
+      <button
+        onClick={toggleTheme}
+        title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+        className="fixed bottom-6 left-6 z-40 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 w-11 h-11 rounded-full shadow-lg transition flex items-center justify-center text-lg"
+        aria-label="Toggle dark mode"
+      >
+        {isDark ? '☀️' : '🌙'}
+      </button>
 
       {/* Floating create button — bottom right */}
       <button
@@ -115,43 +127,43 @@ export default function HomePage() {
       </button>
 
       {showCreate && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <form
             onSubmit={createForum}
-            className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md space-y-4"
+            className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl p-6 w-full max-w-md space-y-4"
           >
-            <h2 className="text-xl font-semibold">Create a Forum</h2>
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Create a Forum</h2>
             <input
               required
               placeholder="Forum name *"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+              className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
             <textarea
               placeholder="Description (optional)"
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
               rows={3}
-              className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+              className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
             <input
               placeholder="Tags (comma-separated, optional)"
               value={newTags}
               onChange={(e) => setNewTags(e.target.value)}
-              className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+              className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
             <div className="flex justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="px-4 py-2 rounded-lg border hover:bg-gray-50"
+                className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700"
+                className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
               >
                 Create
               </button>
