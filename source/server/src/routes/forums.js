@@ -1,0 +1,177 @@
+import { Router } from 'express';
+import { PrismaClient } from '@prisma/client';
+import multer from 'multer';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { triggerAiResponse } from '../services/ai.js';
+
+const router = Router();
+const prisma = new PrismaClient();
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const UPLOADS_DIR = path.resolve(__dirname, '../../../uploads');
+
+const ALLOWED_MIME_TYPES = new Set([
+  'application/json',
+  'application/xml',
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+]);
+
+const storage = multer.diskStorage({
+  destination: UPLOADS_DIR,
+  filename: (_req, file, cb) => {
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `${unique}-${file.originalname}`);
+  },
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: parseInt(process.env.MAX_UPLOAD_BYTES || '5242880', 10) },
+  fileFilter: (_req, file, cb) => {
+    if (
+      file.mimetype.startsWith('text/') ||
+      ALLOWED_MIME_TYPES.has(file.mimetype)
+    ) {
+      cb(null, true);
+    } else {
+      cb(new Error(`Unsupported file type: ${file.mimetype}`));
+    }
+  },
+});
+
+// GET /api/forums
+router.get('/', async (req, res) => {
+  try {
+    const { search } = req.query;
+    const forums = await prisma.forum.findMany({
+      where: search
+        ? {
+            OR: [
+              { name: { contains: search, mode: 'insensitive' } },
+              { tags: { some: { name: { contains: search, mode: 'insensitive' } } } },
+            ],
+          }
+        : undefined,
+      include: {
+        tags: true,
+        _count: { select: { messages: true } },
+      },
+      orderBy: { messages: { _count: 'desc' } },
+    });
+    res.json(forums);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/forums
+router.post('/', async (req, res) => {
+  try {
+    const { name, description, tags } = req.body;
+    if (!name) return res.status(400).json({ error: 'name is required' });
+
+    const forum = await prisma.forum.create({
+      data: {
+        name,
+        description,
+        tags: tags?.length
+          ? {
+              connectOrCreate: tags.map((t) => ({
+                where: { name: t },
+                create: { name: t },
+              })),
+            }
+          : undefined,
+      },
+      include: { tags: true },
+    });
+    res.status(201).json(forum);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/forums/:id
+router.get('/:id', async (req, res) => {
+  try {
+    const forum = await prisma.forum.findUnique({
+      where: { id: req.params.id },
+      include: {
+        tags: true,
+        messages: {
+          orderBy: { createdAt: 'asc' },
+          include: { attachment: true },
+        },
+      },
+    });
+    if (!forum) return res.status(404).json({ error: 'Forum not found' });
+
+    // Strip authorToken from messages before sending
+    forum.messages = forum.messages.map(({ authorToken: _t, ...m }) => m);
+    res.json(forum);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/forums/:id/messages
+router.post('/:id/messages', upload.single('file'), async (req, res) => {
+  try {
+    const { authorName, authorToken, content, replyToId } = req.body;
+    if (!authorName || !authorToken) {
+      return res.status(400).json({ error: 'authorName and authorToken are required' });
+    }
+
+    const forum = await prisma.forum.findUnique({ where: { id: req.params.id } });
+    if (!forum) return res.status(404).json({ error: 'Forum not found' });
+
+    const isAiCommand = typeof content === 'string' && content.trim().startsWith('/ai ');
+
+    const message = await prisma.message.create({
+      data: {
+        forumId: req.params.id,
+        authorName,
+        authorToken,
+        content: req.file ? null : content,
+        replyToId: replyToId || null,
+        attachment: req.file
+          ? {
+              create: {
+                filename: req.file.originalname,
+                mimeType: req.file.mimetype,
+                size: req.file.size,
+                path: req.file.path,
+              },
+            }
+          : undefined,
+      },
+      include: { attachment: true },
+    });
+
+    await prisma.forum.update({
+      where: { id: req.params.id },
+      data: { lastActivityAt: new Date() },
+    });
+
+    // Emit to room (strip token)
+    const { authorToken: _t, ...safeMessage } = message;
+    const io = req.app.get('io');
+    io?.to(req.params.id).emit('message:new', safeMessage);
+
+    // Trigger AI if /ai command
+    if (isAiCommand && !req.file) {
+      triggerAiResponse(req.params.id, content.trim(), io, prisma);
+    }
+
+    res.status(201).json(safeMessage);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+export default router;

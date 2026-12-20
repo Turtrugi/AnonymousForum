@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Forum {
+  id             String    @id @default(uuid())
+  name           String
+  description    String?
+  tags           Tag[]
+  messages       Message[]
+  createdAt      DateTime  @default(now())
+  lastActivityAt DateTime  @default(now()) // updated on every new message; drives auto-deletion
+}
+
+model Tag {
+  id     String  @id @default(uuid())
+  name   String
+  forums Forum[]
+}
+
+model Message {
+  id          String      @id @default(uuid())
+  forum       Forum       @relation(fields: [forumId], references: [id])
+  forumId     String
+  authorName  String
+  authorToken String // stores the anon UUID — never exposed to other clients
+  content     String?
+  isAI        Boolean     @default(false)
+  editedAt    DateTime?
+  createdAt   DateTime    @default(now())
+  replyTo     Message?    @relation("Replies", fields: [replyToId], references: [id])
+  replyToId   String?
+  replies     Message[]   @relation("Replies")
+  attachment  Attachment?
+}
+
+model Attachment {
+  id        String   @id @default(uuid())
+  message   Message  @relation(fields: [messageId], references: [id])
+  messageId String   @unique
+  filename   String
+  mimeType   String
+  size      Int // bytes
+  path      String // server storage path or object key
+}

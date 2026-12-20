@@ -1,0 +1,135 @@
+import { useState, useEffect, useRef } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useIdentity } from '../hooks/useIdentity.js';
+import { useSocket } from '../hooks/useSocket.js';
+import MessageList from '../components/MessageList.jsx';
+import MessageInput from '../components/MessageInput.jsx';
+import NamePrompt from '../components/NamePrompt.jsx';
+
+const API_URL = import.meta.env.VITE_API_URL || '';
+
+export default function ForumPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { userId, displayName, saveName } = useIdentity();
+  const [forum, setForum] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [aiThinking, setAiThinking] = useState(false);
+  const [deletedNotice, setDeletedNotice] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch(`${API_URL}/api/forums/${id}`)
+      .then((r) => r.json())
+      .then((data) => {
+        setForum(data);
+        setMessages(data.messages || []);
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  useSocket(id, {
+    onNewMessage: (msg) => setMessages((prev) => [...prev, msg]),
+    onEditMessage: ({ id: msgId, content, editedAt }) =>
+      setMessages((prev) =>
+        prev.map((m) => (m.id === msgId ? { ...m, content, editedAt } : m))
+      ),
+    onDeleteMessage: ({ id: msgId }) =>
+      setMessages((prev) => prev.filter((m) => m.id !== msgId)),
+    onAiThinking: () => setAiThinking(true),
+    onAiDone: (msg) => {
+      setAiThinking(false);
+      if (msg) setMessages((prev) => [...prev, msg]);
+    },
+    onForumDeleted: ({ forumId }) => {
+      if (forumId === id) {
+        setDeletedNotice(true);
+        setTimeout(() => navigate('/'), 3000);
+      }
+    },
+  });
+
+  async function sendMessage({ content, file, replyToId }) {
+    const formData = new FormData();
+    formData.append('authorName', displayName);
+    formData.append('authorToken', userId);
+    if (content) formData.append('content', content);
+    if (replyToId) formData.append('replyToId', replyToId);
+    if (file) formData.append('file', file);
+
+    await fetch(`${API_URL}/api/forums/${id}/messages`, {
+      method: 'POST',
+      body: formData,
+    });
+  }
+
+  async function editMessage(msgId, content) {
+    await fetch(`${API_URL}/api/messages/${msgId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ authorToken: userId, content }),
+    });
+  }
+
+  async function deleteMessage(msgId) {
+    await fetch(`${API_URL}/api/messages/${msgId}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ authorToken: userId }),
+    });
+  }
+
+  if (!displayName) return <NamePrompt onSave={saveName} />;
+  if (loading) return <div className="flex items-center justify-center min-h-screen">Loading…</div>;
+  if (!forum) return <div className="flex items-center justify-center min-h-screen text-red-500">Forum not found.</div>;
+
+  return (
+    <div className="flex flex-col h-screen bg-gray-50">
+      {deletedNotice && (
+        <div className="bg-red-500 text-white text-center py-2 px-4 text-sm">
+          This forum has been deleted due to inactivity. Redirecting…
+        </div>
+      )}
+
+      <header className="bg-white border-b px-6 py-4">
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => navigate('/')}
+            className="text-indigo-600 hover:underline text-sm"
+          >
+            ← Back
+          </button>
+          <div>
+            <h1 className="text-xl font-bold text-gray-900">{forum.name}</h1>
+            {forum.description && (
+              <p className="text-sm text-gray-500">{forum.description}</p>
+            )}
+            {forum.tags?.length > 0 && (
+              <div className="flex gap-1 mt-1">
+                {forum.tags.map((tag) => (
+                  <span
+                    key={tag.id}
+                    className="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full"
+                  >
+                    {tag.name}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <MessageList
+        messages={messages}
+        currentUserId={userId}
+        aiThinking={aiThinking}
+        onEdit={editMessage}
+        onDelete={deleteMessage}
+      />
+
+      <MessageInput onSend={sendMessage} />
+    </div>
+  );
+}

@@ -1,0 +1,164 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useIdentity } from '../hooks/useIdentity.js';
+import ForumCard from '../components/ForumCard.jsx';
+import NamePrompt from '../components/NamePrompt.jsx';
+
+const API_URL = import.meta.env.VITE_API_URL || '';
+
+export default function HomePage() {
+  const { displayName, saveName } = useIdentity();
+  const [forums, setForums] = useState([]);
+  const [search, setSearch] = useState('');
+  const [showCreate, setShowCreate] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newDesc, setNewDesc] = useState('');
+  const [newTags, setNewTags] = useState('');
+  const [nameInput, setNameInput] = useState(displayName);
+  const [nameSaved, setNameSaved] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetch(`${API_URL}/api/forums?search=${encodeURIComponent(search)}`)
+        .then((r) => r.json())
+        .then(setForums)
+        .catch(console.error)
+        .finally(() => setLoading(false));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  function handleRename(e) {
+    e.preventDefault();
+    const trimmed = nameInput.trim();
+    if (!trimmed) return;
+    saveName(trimmed);
+    setNameSaved(true);
+    setTimeout(() => setNameSaved(false), 2000);
+  }
+
+  async function createForum(e) {
+    e.preventDefault();
+    const tags = newTags
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const res = await fetch(`${API_URL}/api/forums`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: newName, description: newDesc, tags }),
+    });
+    const forum = await res.json();
+    setShowCreate(false);
+    setNewName('');
+    setNewDesc('');
+    setNewTags('');
+    navigate(`/forum/${forum.id}`);
+  }
+
+  if (!displayName) return <NamePrompt onSave={saveName} />;
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <header className="bg-white border-b px-6 py-4 flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-gray-900">AnonymousForum</h1>
+        <form onSubmit={handleRename} className="flex items-center gap-2">
+          <span className="text-sm text-gray-500 hidden sm:block">
+            Chatting as <span className="font-medium text-gray-700">{displayName}</span>
+          </span>
+          <input
+            type="text"
+            value={nameInput}
+            onChange={(e) => setNameInput(e.target.value)}
+            placeholder="Your display name"
+            className="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 w-36"
+          />
+          <button
+            type="submit"
+            className="text-sm bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg transition"
+          >
+            {nameSaved ? '✓ Saved' : 'Rename'}
+          </button>
+        </form>
+      </header>
+
+      <main className="max-w-3xl mx-auto px-4 py-6">
+        <input
+          type="text"
+          placeholder="Search forums by name or tag…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-full border rounded-lg px-4 py-2 mb-6 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+        />
+
+        {loading ? (
+          <p className="text-gray-500 text-center">Loading…</p>
+        ) : forums.length === 0 ? (
+          <p className="text-gray-500 text-center">No forums found. Create one!</p>
+        ) : (
+          <div className="space-y-4">
+            {forums.map((forum) => (
+              <ForumCard key={forum.id} forum={forum} />
+            ))}
+          </div>
+        )}
+      </main>
+
+      {/* Floating create button — bottom right */}
+      <button
+        onClick={() => setShowCreate(true)}
+        className="fixed bottom-6 right-6 z-40 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-3 rounded-full shadow-lg transition flex items-center gap-2"
+      >
+        <span className="text-lg leading-none">+</span> Create Forum
+      </button>
+
+      {showCreate && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+          <form
+            onSubmit={createForum}
+            className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md space-y-4"
+          >
+            <h2 className="text-xl font-semibold">Create a Forum</h2>
+            <input
+              required
+              placeholder="Forum name *"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            />
+            <textarea
+              placeholder="Description (optional)"
+              value={newDesc}
+              onChange={(e) => setNewDesc(e.target.value)}
+              rows={3}
+              className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            />
+            <input
+              placeholder="Tags (comma-separated, optional)"
+              value={newTags}
+              onChange={(e) => setNewTags(e.target.value)}
+              className="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            />
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShowCreate(false)}
+                className="px-4 py-2 rounded-lg border hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700"
+              >
+                Create
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
