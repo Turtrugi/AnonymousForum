@@ -61,7 +61,7 @@ router.get('/', async (req, res) => {
         tags: true,
         _count: { select: { messages: true } },
       },
-      orderBy: { messages: { _count: 'desc' } },
+      orderBy: { lastActivityAt: 'desc' },
     });
     res.json(forums);
   } catch (err) {

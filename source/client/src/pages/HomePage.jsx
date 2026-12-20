@@ -24,11 +24,19 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
+  function sortForums(list) {
+    const welcome = list.filter((f) => f.name.toLowerCase() === 'welcome');
+    const rest = list
+      .filter((f) => f.name.toLowerCase() !== 'welcome')
+      .sort((a, b) => new Date(b.lastActivityAt) - new Date(a.lastActivityAt));
+    return [...welcome, ...rest];
+  }
+
   useEffect(() => {
     const timer = setTimeout(() => {
       fetch(`${API_URL}/api/forums?search=${encodeURIComponent(search)}`)
         .then((r) => r.json())
-        .then(setForums)
+        .then((data) => setForums(sortForums(data)))
         .catch(console.error)
         .finally(() => setLoading(false));
     }, 300);
@@ -42,7 +50,7 @@ export default function HomePage() {
       setForums((prev) => {
         // Avoid duplicates (the creator already adds it optimistically)
         if (prev.some((f) => f.id === forum.id)) return prev;
-        return [forum, ...prev];
+        return sortForums([...prev, forum]);
       });
     });
     return () => {
