@@ -49,6 +49,7 @@ const upload = multer({
 router.get('/', async (req, res) => {
   try {
     const { search } = req.query;
+    const viewerToken = req.headers['x-viewer-token'];
     const forums = await prisma.forum.findMany({
       where: search
         ? {
@@ -64,7 +65,12 @@ router.get('/', async (req, res) => {
       },
       orderBy: { lastActivityAt: 'desc' },
     });
-    res.json(forums);
+    // Strip creatorToken; annotate _isCreator for the viewer
+    const safe = forums.map(({ creatorToken, ...f }) => ({
+      ...f,
+      _isCreator: viewerToken ? creatorToken === viewerToken : false,
+    }));
+    res.json(safe);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -73,13 +79,14 @@ router.get('/', async (req, res) => {
 // POST /api/forums
 router.post('/', async (req, res) => {
   try {
-    const { name, description, tags } = req.body;
+    const { name, description, tags, creatorToken } = req.body;
     if (!name) return res.status(400).json({ error: 'name is required' });
 
     const forum = await prisma.forum.create({
       data: {
         name,
         description,
+        creatorToken: creatorToken || null,
         tags: tags?.length
           ? {
               connectOrCreate: tags.map((t) => ({
@@ -92,11 +99,58 @@ router.post('/', async (req, res) => {
       include: { tags: true, _count: { select: { messages: true } } },
     });
 
-    // Broadcast new forum to all connected clients
+    // Broadcast new forum to all connected clients (strip creatorToken)
     const io = req.app.get('io');
-    io?.emit('forum:new', forum);
+    const { creatorToken: _ct, ...safeForum } = forum;
+    io?.emit('forum:new', safeForum);
 
-    res.status(201).json(forum);
+    // Return _isCreator: true to the creating client
+    res.status(201).json({ ...safeForum, _isCreator: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PATCH /api/forums/:id — update forum name/description/tags (creator only)
+router.patch('/:id', async (req, res) => {
+  try {
+    const { name, description, tags, creatorToken } = req.body;
+    if (!creatorToken) return res.status(400).json({ error: 'creatorToken is required' });
+
+    const forum = await prisma.forum.findUnique({ where: { id: req.params.id } });
+    if (!forum) return res.status(404).json({ error: 'Forum not found' });
+    if (forum.creatorToken !== creatorToken) return res.status(403).json({ error: 'Not authorised' });
+
+    const updated = await prisma.forum.update({
+      where: { id: req.params.id },
+      data: {
+        ...(name !== undefined && { name }),
+        ...(description !== undefined && { description }),
+        ...(tags !== undefined && {
+          tags: {
+            set: [],
+            connectOrCreate: tags.map((t) => ({
+              where: { name: t },
+              create: { name: t },
+            })),
+          },
+        }),
+      },
+      include: { tags: true, _count: { select: { messages: true } } },
+    });
+
+    // Broadcast the update to everyone in the forum room (no tokens included)
+    const io = req.app.get('io');
+    io?.to(req.params.id).emit('forum:updated', {
+      id: updated.id,
+      name: updated.name,
+      description: updated.description,
+      tags: updated.tags,
+    });
+
+    // Strip creatorToken; return _isCreator to the editing client
+    const { creatorToken: _ct2, ...safeUpdated } = updated;
+    res.json({ ...safeUpdated, _isCreator: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -126,7 +180,8 @@ router.post('/ai-search', async (req, res) => {
       });
       // Preserve the ordering the AI returned (most relevant first)
       const byId = new Map(found.map((f) => [f.id, f]));
-      forums = forumIds.map((id) => byId.get(id)).filter(Boolean);
+      // Strip creatorToken before sending to clients
+      forums = forumIds.map((id) => byId.get(id)).filter(Boolean).map(({ creatorToken, ...f }) => f);
     }
 
     res.json({ forumIds, forums });
@@ -156,12 +211,14 @@ router.get('/:id', async (req, res) => {
 
     // Strip authorToken from messages before sending; annotate ownership and reactions for the viewer
     const viewerToken = req.headers['x-viewer-token'];
-    forum.messages = forum.messages.map(({ authorToken, reactions: reactionRows, ...m }) => ({
+    const { creatorToken, ...forumMeta } = forum;
+    forumMeta._isCreator = viewerToken ? creatorToken === viewerToken : false;
+    forumMeta.messages = forum.messages.map(({ authorToken, reactions: reactionRows, ...m }) => ({
       ...m,
       _isOwn: viewerToken ? authorToken === viewerToken : false,
       reactions: summarizeReactions(reactionRows || [], viewerToken),
     }));
-    res.json(forum);
+    res.json(forumMeta);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

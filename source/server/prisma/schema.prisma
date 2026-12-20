@@ -11,6 +11,7 @@ model Forum {
   id             String    @id @default(uuid())
   name           String
   description    String?
+  creatorToken   String?   // anon UUID of the creator — used to authorize edits; never exposed to other clients
   tags           Tag[]
   messages       Message[]
   createdAt      DateTime  @default(now())

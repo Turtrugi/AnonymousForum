@@ -11,7 +11,7 @@ const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || '';
 const API_URL = import.meta.env.VITE_API_URL || '';
 
 export default function HomePage() {
-  const { displayName, saveName } = useIdentity();
+  const { userId, displayName, saveName } = useIdentity();
   const { isDark, toggleTheme } = useTheme();
   const [forums, setForums] = useState([]);
   const [search, setSearch] = useState('');
@@ -121,7 +121,7 @@ export default function HomePage() {
       const res = await fetch(`${API_URL}/api/forums`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newName, description: newDesc, tags }),
+        body: JSON.stringify({ name: newName, description: newDesc, tags, creatorToken: userId }),
       });
       const forum = await res.json();
       if (!res.ok) {

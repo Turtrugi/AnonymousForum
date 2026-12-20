@@ -7,6 +7,7 @@ CREATE TABLE "Forum" (
     "id"             TEXT         NOT NULL DEFAULT gen_random_uuid()::text,
     "name"           TEXT         NOT NULL,
     "description"    TEXT,
+    "creatorToken"   TEXT,
     "createdAt"      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "lastActivityAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "Forum_pkey" PRIMARY KEY ("id")

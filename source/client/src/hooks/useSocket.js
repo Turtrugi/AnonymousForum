@@ -23,7 +23,7 @@ export function useSocket(forumId, handlers) {
 
     s.emit('join_forum', { forumId });
 
-    const { onNewMessage, onEditMessage, onDeleteMessage, onReaction, onAiThinking, onAiDone, onForumDeleted } =
+    const { onNewMessage, onEditMessage, onDeleteMessage, onReaction, onAiThinking, onAiDone, onForumDeleted, onForumUpdated } =
       handlersRef.current;
 
     if (onNewMessage) s.on('message:new', onNewMessage);
@@ -33,6 +33,7 @@ export function useSocket(forumId, handlers) {
     if (onAiThinking) s.on('ai:thinking', onAiThinking);
     if (onAiDone) s.on('ai:done', onAiDone);
     if (onForumDeleted) s.on('forum:deleted', onForumDeleted);
+    if (onForumUpdated) s.on('forum:updated', onForumUpdated);
 
     return () => {
       s.emit('leave_forum', { forumId });
@@ -43,6 +44,7 @@ export function useSocket(forumId, handlers) {
       s.off('ai:thinking', onAiThinking);
       s.off('ai:done', onAiDone);
       s.off('forum:deleted', onForumDeleted);
+      s.off('forum:updated', onForumUpdated);
     };
   }, [forumId]);
 }
