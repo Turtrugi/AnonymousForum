@@ -88,8 +88,13 @@ router.post('/', async (req, res) => {
             }
           : undefined,
       },
-      include: { tags: true },
+      include: { tags: true, _count: { select: { messages: true } } },
     });
+
+    // Broadcast new forum to all connected clients
+    const io = req.app.get('io');
+    io?.emit('forum:new', forum);
+
     res.status(201).json(forum);
   } catch (err) {
     res.status(500).json({ error: err.message });

@@ -1,9 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { io } from 'socket.io-client';
 import { useIdentity } from '../hooks/useIdentity.js';
 import { useTheme } from '../hooks/useTheme.js';
 import ForumCard from '../components/ForumCard.jsx';
 import NamePrompt from '../components/NamePrompt.jsx';
+
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || '';
 
 const API_URL = import.meta.env.VITE_API_URL || '';
 
@@ -32,6 +35,22 @@ export default function HomePage() {
     return () => clearTimeout(timer);
   }, [search]);
 
+  // Listen for forums created by other clients
+  useEffect(() => {
+    const socket = io(SOCKET_URL, { autoConnect: true });
+    socket.on('forum:new', (forum) => {
+      setForums((prev) => {
+        // Avoid duplicates (the creator already adds it optimistically)
+        if (prev.some((f) => f.id === forum.id)) return prev;
+        return [forum, ...prev];
+      });
+    });
+    return () => {
+      socket.off('forum:new');
+      socket.disconnect();
+    };
+  }, []);
+
   function handleRename(e) {
     e.preventDefault();
     const trimmed = nameInput.trim();
@@ -47,17 +66,27 @@ export default function HomePage() {
       .split(',')
       .map((t) => t.trim())
       .filter(Boolean);
-    const res = await fetch(`${API_URL}/api/forums`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: newName, description: newDesc, tags }),
-    });
-    const forum = await res.json();
-    setShowCreate(false);
-    setNewName('');
-    setNewDesc('');
-    setNewTags('');
-    navigate(`/forum/${forum.id}`);
+    try {
+      const res = await fetch(`${API_URL}/api/forums`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newName, description: newDesc, tags }),
+      });
+      const forum = await res.json();
+      if (!res.ok) {
+        alert(forum.error || 'Failed to create forum');
+        return;
+      }
+      // Optimistically prepend to list so it's visible if the user returns home
+      setForums((prev) => [forum, ...prev]);
+      setShowCreate(false);
+      setNewName('');
+      setNewDesc('');
+      setNewTags('');
+      navigate(`/forum/${forum.id}`);
+    } catch (err) {
+      alert('Network error: ' + err.message);
+    }
   }
 
   if (!displayName) return <NamePrompt onSave={saveName} />;

@@ -19,7 +19,7 @@ model Forum {
 
 model Tag {
   id     String  @id @default(uuid())
-  name   String
+  name   String  @unique
   forums Forum[]
 }
 
