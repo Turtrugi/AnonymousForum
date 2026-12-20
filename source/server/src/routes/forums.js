@@ -3,7 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import multer from 'multer';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { triggerAiResponse } from '../services/ai.js';
+import { triggerAiResponse, aiSearchForums } from '../services/ai.js';
 import { summarizeReactions } from './messages.js';
 
 const router = Router();
@@ -99,6 +99,40 @@ router.post('/', async (req, res) => {
     res.status(201).json(forum);
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/forums/ai-search — AI-powered semantic forum search
+// Body: { query: "natural language description of what you're looking for" }
+// Returns: { forumIds: [...], forums: [...] }
+router.post('/ai-search', async (req, res) => {
+  try {
+    const { query } = req.body || {};
+    if (!query || typeof query !== 'string' || !query.trim()) {
+      return res.status(400).json({ error: 'query is required' });
+    }
+
+    if (!process.env.OPENROUTER_API_KEY) {
+      return res.status(503).json({ error: 'AI search is not configured (missing OPENROUTER_API_KEY)' });
+    }
+
+    const forumIds = await aiSearchForums(query.trim(), prisma);
+
+    let forums = [];
+    if (forumIds.length) {
+      const found = await prisma.forum.findMany({
+        where: { id: { in: forumIds } },
+        include: { tags: true, _count: { select: { messages: true } } },
+      });
+      // Preserve the ordering the AI returned (most relevant first)
+      const byId = new Map(found.map((f) => [f.id, f]));
+      forums = forumIds.map((id) => byId.get(id)).filter(Boolean);
+    }
+
+    res.json({ forumIds, forums });
+  } catch (err) {
+    console.error('AI forum search error:', err.message);
+    res.status(500).json({ error: 'AI search failed' });
   }
 });
 

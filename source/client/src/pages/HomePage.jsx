@@ -22,6 +22,9 @@ export default function HomePage() {
   const [nameInput, setNameInput] = useState(displayName);
   const [nameSaved, setNameSaved] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [aiSearchActive, setAiSearchActive] = useState(false);
+  const [aiSearching, setAiSearching] = useState(false);
+  const [aiError, setAiError] = useState(null);
   const navigate = useNavigate();
 
   function sortForums(list) {
@@ -32,7 +35,9 @@ export default function HomePage() {
     return [...welcome, ...rest];
   }
 
+  // Normal debounced search — only runs when AI mode is not active
   useEffect(() => {
+    if (aiSearchActive) return;
     const timer = setTimeout(() => {
       fetch(`${API_URL}/api/forums?search=${encodeURIComponent(search)}`)
         .then((r) => r.json())
@@ -41,7 +46,45 @@ export default function HomePage() {
         .finally(() => setLoading(false));
     }, 300);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, aiSearchActive]);
+
+  async function runAiSearch() {
+    if (!search.trim()) return;
+    setAiSearching(true);
+    setAiError(null);
+    setAiSearchActive(true);
+    try {
+      const res = await fetch(`${API_URL}/api/forums/ai-search`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: search.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAiError(data.error || 'AI search failed');
+        setAiSearchActive(false);
+        return;
+      }
+      // Preserve the order the AI returned — don't re-sort by activity
+      setForums(data.forums);
+    } catch (err) {
+      setAiError('Network error: ' + err.message);
+      setAiSearchActive(false);
+    } finally {
+      setAiSearching(false);
+    }
+  }
+
+  function clearAiSearch() {
+    setAiSearchActive(false);
+    setAiError(null);
+    // Refetch the normal (non-AI) list explicitly — setting state to the same
+    // value would not re-run the debounced search effect.
+    fetch(`${API_URL}/api/forums?search=${encodeURIComponent(search)}`)
+      .then((r) => r.json())
+      .then((data) => setForums(sortForums(data)))
+      .catch(console.error);
+  }
 
   // Listen for forums created by other clients
   useEffect(() => {
@@ -124,13 +167,58 @@ export default function HomePage() {
       </header>
 
       <main className="max-w-3xl mx-auto px-4 py-6">
-        <input
-          type="text"
-          placeholder="Search forums by name or tag…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-lg px-4 py-2 mb-6 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-        />
+        {/* Search row */}
+        <div className="flex gap-2 mb-2">
+          <input
+            type="text"
+            placeholder="Search forums by name or tag…"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              if (aiSearchActive) {
+                setAiSearchActive(false);
+                setAiError(null);
+              }
+            }}
+            className="flex-1 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+          />
+          <button
+            onClick={runAiSearch}
+            disabled={aiSearching || !search.trim()}
+            title="Use AI to find the most relevant forums"
+            className="flex items-center gap-1.5 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium px-4 py-2 rounded-lg transition whitespace-nowrap"
+          >
+            {aiSearching ? (
+              <>
+                <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                </svg>
+                Searching…
+              </>
+            ) : (
+              <>
+                <span>✦</span> AI Search
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* AI search status banner */}
+        {aiError && (
+          <p className="text-red-500 dark:text-red-400 text-sm mb-4">{aiError}</p>
+        )}
+        {aiSearchActive && !aiError && (
+          <div className="flex items-center gap-2 mb-4 text-sm text-violet-700 dark:text-violet-400">
+            <span>✦ Showing AI-selected results for <strong>"{search}"</strong></span>
+            <button
+              onClick={clearAiSearch}
+              className="ml-auto text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 underline"
+            >
+              Clear
+            </button>
+          </div>
+        )}
 
         {loading ? (
           <p className="text-gray-500 dark:text-gray-400 text-center">Loading…</p>
