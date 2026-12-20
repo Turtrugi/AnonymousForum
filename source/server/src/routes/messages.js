@@ -48,10 +48,11 @@ router.delete('/:id', async (req, res) => {
     if (!message) return res.status(404).json({ error: 'Message not found' });
     if (message.authorToken !== authorToken) return res.status(403).json({ error: 'Forbidden' });
 
-    // Delete attachment file from disk if present
+    // Delete attachment file from disk and its DB row if present
     if (message.attachment) {
       const { unlink } = await import('fs/promises');
       await unlink(message.attachment.path).catch(() => {});
+      await prisma.attachment.delete({ where: { id: message.attachment.id } });
     }
 
     await prisma.message.delete({ where: { id: req.params.id } });
